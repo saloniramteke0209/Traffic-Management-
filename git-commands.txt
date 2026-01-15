@@ -1,0 +1,37 @@
+# Git Commands to Run After Installation
+# Open PowerShell/CMD in your Project folder and run these commands one by one:
+
+# 1. Initialize Git repository
+git init
+
+# 2. Configure Git (if first time)
+git config --global user.name "Your Name"
+git config --global user.email "your.email@example.com"
+
+# 3. Add all files to staging
+git add .
+
+# 4. Create initial commit
+git commit -m "feat: Complete Smart Traffic Management System
+
+🚀 Features Implemented:
+- Real-time traffic monitoring dashboard
+- Route planning with issue reporting integration
+- Comprehensive notification system
+- Issue reporting with real-time updates
+- Responsive design for all devices
+- Complete backend API integration
+- Professional UI with glass morphism design"
+
+# 5. Add remote repository
+git remote add origin https://github.com/saloniramteke0209/Traffic-System.git
+
+# 6. Push to GitHub (main branch)
+git push -u origin main
+
+# For future updates:
+# git add .
+# git commit -m "Your commit message"
+# git push
+
+# Repository URL: https://github.com/saloniramteke0209/Traffic-System

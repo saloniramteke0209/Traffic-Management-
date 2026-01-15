@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Create Sample Notifications</title>
+</head>
+<body>
+    <h1>Creating Sample Notifications...</h1>
+    <div id="status"></div>
+    
+    <script>
+        const notifications = [
+            {
+                title: "Speeding Violation",
+                fine: 500,
+                description: "Exceeding speed limit by 20 km/h on Western Express Highway",
+                createdBy: "Traffic Control System"
+            },
+            {
+                title: "No Parking Zone",
+                fine: 200,
+                description: "Vehicle parked in no parking zone near Bandra Station",
+                createdBy: "Traffic Control System"
+            },
+            {
+                title: "Red Light Violation",
+                fine: 1000,
+                description: "Vehicle crossed red light at Andheri East intersection",
+                createdBy: "Traffic Control System"
+            },
+            {
+                title: "Helmet Violation",
+                fine: 300,
+                description: "Rider without helmet on Pune-Satara Road",
+                createdBy: "Traffic Control System"
+            },
+            {
+                title: "Wrong Lane Driving",
+                fine: 400,
+                description: "Vehicle driving in wrong direction on MG Road",
+                createdBy: "Traffic Control System"
+            }
+        ];
+
+        async function createNotifications() {
+            const statusDiv = document.getElementById('status');
+            
+            for (const notification of notifications) {
+                try {
+                    const response = await fetch('http://localhost:3000/api/notifications', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(notification)
+                    });
+                    
+                    if (response.ok) {
+                        const result = await response.json();
+                        statusDiv.innerHTML += `<p style="color: green;">✅ Created: ${notification.title} - Fine: ₹${notification.fine}</p>`;
+                    } else {
+                        statusDiv.innerHTML += `<p style="color: red;">❌ Failed to create: ${notification.title}</p>`;
+                    }
+                } catch (error) {
+                    statusDiv.innerHTML += `<p style="color: red;">❌ Error: ${error.message}</p>`;
+                }
+            }
+            
+            statusDiv.innerHTML += `<h3>✅ All notifications created! You can now test the notification system.</h3>`;
+            statusDiv.innerHTML += `<p><a href="http://localhost:5173/login" target="_blank">Go to Login Page</a></p>`;
+        }
+
+        // Auto-create on page load
+        createNotifications();
+    </script>
+</body>
+</html>

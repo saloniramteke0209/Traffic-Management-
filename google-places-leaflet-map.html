@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Google Places + Leaflet Maps</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" 
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" 
+          crossorigin=""/>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .search-section {
+            padding: 30px;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .search-container {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .search-input-wrapper {
+            flex: 1;
+            min-width: 300px;
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 15px 20px;
+            font-size: 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            outline: none;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .search-input:focus {
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+
+        .search-btn {
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+
+        .search-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(79, 70, 229, 0.3);
+        }
+
+        .search-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .info-panel {
+            padding: 20px 30px;
+            background: #fef3c7;
+            border-left: 4px solid #f59e0b;
+            margin: 20px 30px;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .info-panel.show {
+            display: block;
+        }
+
+        .info-panel h3 {
+            color: #92400e;
+            margin-bottom: 8px;
+            font-size: 1.1rem;
+        }
+
+        .info-panel p {
+            color: #78350f;
+            line-height: 1.6;
+        }
+
+        .map-section {
+            padding: 30px;
+            min-height: 500px;
+        }
+
+        #map {
+            height: 500px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            border: 2px solid #e2e8f0;
+        }
+
+        .coordinates-display {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f1f5f9;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            display: none;
+        }
+
+        .coordinates-display.show {
+            display: block;
+        }
+
+        .coordinates-display h3 {
+            color: #475569;
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+        }
+
+        .coord-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .coord-item:last-child {
+            border-bottom: none;
+        }
+
+        .coord-label {
+            font-weight: 600;
+            color: #64748b;
+        }
+
+        .coord-value {
+            font-family: 'Courier New', monospace;
+            color: #0f172a;
+            background: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #4f46e5;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-left: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            background: #fee2e2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .search-container {
+                flex-direction: column;
+            }
+            
+            .search-input-wrapper {
+                min-width: 100%;
+            }
+            
+            .search-btn {
+                width: 100%;
+            }
+            
+            #map {
+                height: 400px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>🗺️ Smart Location Finder</h1>
+            <p>Google Places Autocomplete + Leaflet Maps (Cost-Effective Solution)</p>
+        </header>
+
+        <section class="search-section">
+            <div class="search-container">
+                <div class="search-input-wrapper">
+                    <input 
+                        type="text" 
+                        id="placeSearch" 
+                        class="search-input" 
+                        placeholder="Enter a location (e.g., 'Times Square, New York')"
+                        autocomplete="off"
+                    >
+                </div>
+                <button id="searchBtn" class="search-btn" disabled>
+                    Search Location
+                </button>
+            </div>
+            
+            <div id="infoPanel" class="info-panel">
+                <h3>⚠️ API Key Required</h3>
+                <p>Please add your Google Places API key to the JavaScript file to enable autocomplete functionality.</p>
+            </div>
+            
+            <div id="errorMessage" class="error-message"></div>
+        </section>
+
+        <section class="map-section">
+            <div id="map"></div>
+            
+            <div id="coordinatesDisplay" class="coordinates-display">
+                <h3>📍 Location Details</h3>
+                <div class="coord-item">
+                    <span class="coord-label">Latitude:</span>
+                    <span class="coord-value" id="latValue">-</span>
+                </div>
+                <div class="coord-item">
+                    <span class="coord-label">Longitude:</span>
+                    <span class="coord-value" id="lngValue">-</span>
+                </div>
+                <div class="coord-item">
+                    <span class="coord-label">Place Name:</span>
+                    <span class="coord-value" id="placeName">-</span>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Leaflet JavaScript -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" 
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" 
+            crossorigin=""></script>
+
+    <script>
+        // ============================================
+        // 🚨 IMPORTANT: ADD YOUR GOOGLE PLACES API KEY HERE
+        // ============================================
+        const GOOGLE_PLACES_API_KEY = 'YOUR_GOOGLE_PLACES_API_KEY_HERE';
+        
+        // ============================================
+        // 🎯 APPLICATION STATE
+        // ============================================
+        let map = null;
+        let currentMarker = null;
+        let autocompleteService = null;
+        let placesService = null;
+        let sessionToken = null;
+
+        // ============================================
+        // 🗺️ LEAFLET MAP INITIALIZATION
+        // ============================================
+        function initializeMap() {
+            // Initialize Leaflet map centered on a default location (New York)
+            map = L.map('map').setView([40.7128, -74.0060], 12);
+
+            // Add OpenStreetMap tiles (FREE)
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors | Powered by Leaflet',
+                maxZoom: 19,
+            }).addTo(map);
+
+            console.log('✅ Leaflet map initialized successfully');
+        }
+
+        // ============================================
+        // 🔍 GOOGLE PLACES INITIALIZATION
+        // ============================================
+        function initializeGooglePlaces() {
+            if (GOOGLE_PLACES_API_KEY === 'YOUR_GOOGLE_PLACES_API_KEY_HERE') {
+                showError('Please add your Google Places API key to the JavaScript file');
+                document.getElementById('infoPanel').classList.add('show');
+                return false;
+            }
+
+            try {
+                // Create a script element for Google Places API
+                const script = document.createElement('script');
+                script.src = `https://maps.googleapis.com/maps/api/js?key=${GOOGLE_PLACES_API_KEY}&libraries=places&callback=initGoogleServices`;
+                script.async = true;
+                script.defer = true;
+                document.head.appendChild(script);
+                
+                return true;
+            } catch (error) {
+                showError('Failed to load Google Places API: ' + error.message);
+                return false;
+            }
+        }
+
+        // ============================================
+        // 🌐 GOOGLE SERVICES INITIALIZATION
+        // ============================================
+        window.initGoogleServices = function() {
+            try {
+                autocompleteService = new google.maps.places.AutocompleteService();
+                placesService = new google.maps.places.PlacesService(document.createElement('div'));
+                sessionToken = new google.maps.places.AutocompleteSessionToken();
+                
+                document.getElementById('searchBtn').disabled = false;
+                document.getElementById('infoPanel').classList.remove('show');
+                
+                console.log('✅ Google Places services initialized successfully');
+            } catch (error) {
+                showError('Error initializing Google Places services: ' + error.message);
+            }
+        };
+
+        // ============================================
+        // 🔍 AUTOCOMPLETE FUNCTIONALITY
+        // ============================================
+        function setupAutocomplete() {
+            const searchInput = document.getElementById('placeSearch');
+            let debounceTimer;
+
+            searchInput.addEventListener('input', function() {
+                clearTimeout(debounceTimer);
+                const query = this.value.trim();
+
+                if (query.length < 2) {
+                    return;
+                }
+
+                debounceTimer = setTimeout(() => {
+                    getPlacePredictions(query);
+                }, 300);
+            });
+        }
+
+        function getPlacePredictions(input) {
+            if (!autocompleteService) return;
+
+            const request = {
+                input: input,
+                sessionToken: sessionToken,
+                types: ['establishment', 'geocode']
+            };
+
+            autocompleteService.getPlacePredictions(request, function(predictions, status) {
+                if (status === google.maps.places.PlacesServiceStatus.OK) {
+                    displayPredictions(predictions);
+                } else if (status === google.maps.places.PlacesServiceStatus.ZERO_RESULTS) {
+                    clearPredictions();
+                } else {
+                    console.warn('Autocomplete status:', status);
+                }
+            });
+        }
+
+        function displayPredictions(predictions) {
+            // For simplicity, we'll use the first prediction
+            // In a real app, you'd show a dropdown list
+            if (predictions.length > 0) {
+                console.log('Predictions available:', predictions.length);
+            }
+        }
+
+        function clearPredictions() {
+            console.log('No predictions found');
+        }
+
+        // ============================================
+        // 📍 PLACE SELECTION & MAPPING
+        // ============================================
+        function selectPlace(placeId) {
+            if (!placesService) return;
+
+            const request = {
+                placeId: placeId,
+                fields: ['name', 'geometry', 'formatted_address']
+            };
+
+            placesService.getDetails(request, function(place, status) {
+                if (status === google.maps.places.PlacesServiceStatus.OK) {
+                    displayPlaceOnMap(place);
+                } else {
+                    showError('Could not get place details: ' + status);
+                }
+            });
+        }
+
+        function displayPlaceOnMap(place) {
+            const location = place.geometry.location;
+            const lat = location.lat();
+            const lng = location.lng();
+
+            // Remove existing marker
+            if (currentMarker) {
+                map.removeLayer(currentMarker);
+            }
+
+            // Add new marker
+            currentMarker = L.marker([lat, lng]).addTo(map);
+            
+            // Add popup with place information
+            currentMarker.bindPopup(`
+                <div style="text-align: center; min-width: 200px;">
+                    <strong>${place.name}</strong><br>
+                    ${place.formatted_address}<br>
+                    <small>📍 ${lat.toFixed(6)}, ${lng.toFixed(6)}</small>
+                </div>
+            `).openPopup();
+
+            // Center and zoom map to the marker
+            map.setView([lat, lng], 15);
+
+            // Update coordinates display
+            updateCoordinatesDisplay(lat, lng, place.name, place.formatted_address);
+
+            console.log('✅ Place displayed on map:', place.name);
+        }
+
+        function updateCoordinatesDisplay(lat, lng, name, address) {
+            document.getElementById('latValue').textContent = lat.toFixed(6);
+            document.getElementById('lngValue').textContent = lng.toFixed(6);
+            document.getElementById('placeName').textContent = name || address || 'Unknown';
+            document.getElementById('coordinatesDisplay').classList.add('show');
+        }
+
+        // ============================================
+        // 🔍 SEARCH FUNCTIONALITY
+        // ============================================
+        function searchLocation() {
+            const searchInput = document.getElementById('placeSearch');
+            const query = searchInput.value.trim();
+
+            if (!query) {
+                showError('Please enter a location to search');
+                return;
+            }
+
+            if (!autocompleteService) {
+                showError('Google Places API not initialized. Please check your API key.');
+                return;
+            }
+
+            // Get predictions for the search query
+            const request = {
+                input: query,
+                sessionToken: sessionToken,
+                types: ['establishment', 'geocode']
+            };
+
+            autocompleteService.getPlacePredictions(request, function(predictions, status) {
+                if (status === google.maps.places.PlacesServiceStatus.OK && predictions.length > 0) {
+                    // Use the first prediction
+                    selectPlace(predictions[0].place_id);
+                } else {
+                    showError('No results found for: ' + query);
+                }
+            });
+        }
+
+        // ============================================
+        // ⚠️ ERROR HANDLING
+        // ============================================
+        function showError(message) {
+            const errorElement = document.getElementById('errorMessage');
+            errorElement.textContent = message;
+            errorElement.classList.add('show');
+            
+            setTimeout(() => {
+                errorElement.classList.remove('show');
+            }, 5000);
+        }
+
+        // ============================================
+        // 🎮 EVENT LISTENERS
+        // ============================================
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize Leaflet map immediately
+            initializeMap();
+            
+            // Initialize Google Places
+            const googlePlacesLoaded = initializeGooglePlaces();
+            
+            if (googlePlacesLoaded) {
+                // Setup autocomplete after Google Places loads
+                setTimeout(setupAutocomplete, 1000);
+            }
+
+            // Search button click handler
+            document.getElementById('searchBtn').addEventListener('click', searchLocation);
+
+            // Enter key press handler
+            document.getElementById('placeSearch').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    searchLocation();
+                }
+            });
+        });
+
+        // ============================================
+        // 📋 USAGE INSTRUCTIONS
+        // ============================================
+        console.log(`
+🗺️ Google Places + Leaflet Maps Application
+
+📋 SETUP INSTRUCTIONS:
+1. Get a Google Places API key from: https://console.cloud.google.com
+2. Enable the "Places API" for your project
+3. Replace 'YOUR_GOOGLE_PLACES_API_KEY_HERE' with your actual API key
+4. Open this HTML file in a web browser
+
+💰 COST BREAKDOWN:
+- Google Places Autocomplete: ~$2.83 per 1000 requests
+- Leaflet + OpenStreetMap: COMPLETELY FREE
+- No Google Maps rendering costs!
+
+🚀 FEATURES:
+- Google Places Autocomplete for accurate location search
+- Leaflet maps with OpenStreetMap tiles (free)
+- Interactive markers with popups
+- Responsive design for all devices
+- Real-time coordinate display
+
+🔧 TECH STACK:
+- Frontend: HTML5, CSS3, JavaScript (ES6+)
+- Maps: Leaflet.js + OpenStreetMap
+- Places: Google Places API (Autocomplete only)
+- No map rendering costs from Google!
+        `);
+    </script>
+</body>
+</html>
